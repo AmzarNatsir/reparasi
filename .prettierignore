@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+**/dist
+**/node_modules
+storage
+docker/mysql/seed
+apps/api/src/db/schema.ts
+apps/api/src/db/relations.ts
+apps/api/test/fixtures

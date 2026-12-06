@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# pnpm 10 memblokir script install secara default; esbuild (dipakai vite/tsx/tsup) butuh postinstall.
+onlyBuiltDependencies:
+  - esbuild
+  - sodium-native

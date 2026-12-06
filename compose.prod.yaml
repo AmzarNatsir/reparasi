@@ -1,0 +1,34 @@
+# Produksi: satu container (API + SPA). Database TIDAK di dalam container ini;
+# arahkan ke MySQL yang berisi db_reparasi lewat PROD_DB_* di .env.
+#   docker compose -f compose.prod.yaml up -d --build
+name: reparasi-prod
+
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    image: reparasi-app:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DB_HOST: ${PROD_DB_HOST:?isi PROD_DB_HOST di .env}
+      DB_PORT: ${PROD_DB_PORT:-3306}
+      DB_USER: ${PROD_DB_USER:?isi PROD_DB_USER di .env}
+      DB_PASSWORD: ${PROD_DB_PASSWORD:-}
+      DB_NAME: ${PROD_DB_NAME:-db_reparasi}
+      TZ: Asia/Makassar
+      SESSION_SECRET: ${SESSION_SECRET:?isi SESSION_SECRET di .env}
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-8}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      ID_CIPHER_SECRET: ${ID_CIPHER_SECRET:?isi ID_CIPHER_SECRET di .env}
+      ID_CIPHER_IV: ${ID_CIPHER_IV:?isi ID_CIPHER_IV di .env}
+      UPLOAD_DIR: /app/storage/parts
+    ports:
+      - '${APP_PORT:-3000}:3000'
+    volumes:
+      - ./storage:/app/storage
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'

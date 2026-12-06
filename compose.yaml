@@ -1,0 +1,124 @@
+# Development. Jalankan:  docker compose watch
+# Alat bantu (lint, test, install):  docker compose run --rm tools pnpm <perintah>
+name: reparasi
+
+x-api-env: &api-env
+  TZ: Asia/Makassar
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_USER: ${DB_USER:-reparasi}
+  DB_PASSWORD: ${DB_PASSWORD:-reparasi}
+  SESSION_SECRET: ${SESSION_SECRET:?isi SESSION_SECRET di .env (lihat .env.example)}
+  SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-8}
+  ID_CIPHER_SECRET: ${ID_CIPHER_SECRET:?isi ID_CIPHER_SECRET di .env}
+  ID_CIPHER_IV: ${ID_CIPHER_IV:?isi ID_CIPHER_IV di .env}
+  # Gambar part; /app/storage di-mount dari folder storage/ di host.
+  UPLOAD_DIR: /app/storage/parts
+
+services:
+  db:
+    image: ${MYSQL_IMAGE:-mysql:8.4}
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root}
+      MYSQL_USER: ${DB_USER:-reparasi}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-reparasi}
+      TZ: Asia/Makassar
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    ports:
+      - '${MYSQL_PORT:-3307}:3306'
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+      - ./docker/mysql/seed:/seed:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build:
+      context: .
+      target: dev
+    command: pnpm --filter @reparasi/api dev
+    environment:
+      <<: *api-env
+      NODE_ENV: development
+      PORT: 3000
+      DB_NAME: ${DB_NAME:-db_reparasi_dev}
+    ports:
+      - '${API_PORT:-3000}:3000'
+    volumes:
+      - ./storage:/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/api/src
+          target: /app/apps/api/src
+        - action: sync
+          path: ./packages/shared/src
+          target: /app/packages/shared/src
+        - action: rebuild
+          path: ./apps/api/package.json
+        - action: rebuild
+          path: ./pnpm-lock.yaml
+
+  web:
+    build:
+      context: .
+      target: dev
+    command: pnpm --filter @reparasi/web dev
+    environment:
+      API_PROXY_TARGET: http://api:3000
+    ports:
+      - '${WEB_PORT:-5173}:5173'
+    depends_on:
+      - api
+    develop:
+      watch:
+        - action: sync
+          path: ./apps/web/src
+          target: /app/apps/web/src
+        - action: sync
+          path: ./apps/web/index.html
+          target: /app/apps/web/index.html
+        - action: sync
+          path: ./packages/shared/src
+          target: /app/packages/shared/src
+        - action: rebuild
+          path: ./apps/web/package.json
+        - action: rebuild
+          path: ./apps/web/vite.config.ts
+
+  # Perintah sekali jalan pada source host (bind mount). node_modules tetap dari image.
+  # Test API memakai db_reparasi_test (diatur di apps/api/vitest.config.ts).
+  tools:
+    profiles: [tools]
+    build:
+      context: .
+      target: dev
+    working_dir: /app
+    environment:
+      <<: *api-env
+      NODE_ENV: test
+      DB_NAME: db_reparasi_dev
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/apps/api/node_modules
+      - /app/apps/web/node_modules
+      - /app/packages/shared/node_modules
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

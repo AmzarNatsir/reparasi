@@ -1,0 +1,17 @@
+node_modules/
+dist/
+*.log
+.env
+.env.*
+!.env.example
+
+# Upload dan log runtime
+storage/*
+!storage/.gitkeep
+
+# Data database: hanya skema (schema.sql) yang boleh di-commit
+docker/mysql/seed/*.sql
+!docker/mysql/seed/schema.sql
+
+# Output drizzle-kit (pull menghasilkan file migration; tidak dipakai)
+apps/api/drizzle/

@@ -1,0 +1,30 @@
+{
+    "secret": "test-secret-key-for-vectors",
+    "iv": "test-secret-iv-for-vectors",
+    "cases": [
+        {
+            "plain": "1",
+            "encrypted": "ZFYzNit5UGVTQTRVUi9JTGtteGFYZz09"
+        },
+        {
+            "plain": "7",
+            "encrypted": "UGxlM3FPbWEvaHY0MlpqdGVUY0tSQT09"
+        },
+        {
+            "plain": "42",
+            "encrypted": "M2l0anlZMDJudHlQLzNESWxMVjFVQT09"
+        },
+        {
+            "plain": "999",
+            "encrypted": "Q2ZsVGlOQnBqcHNLc3hkalpsSng0Zz09"
+        },
+        {
+            "plain": "12345",
+            "encrypted": "NE9hRzlDdDROUFVBd0lhRjFCUEJEZz09"
+        },
+        {
+            "plain": "PO-001",
+            "encrypted": "M0lmN0wvaW8wY05lRTkxMU5KbWF1UT09"
+        }
+    ]
+}
